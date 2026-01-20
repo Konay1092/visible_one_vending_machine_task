@@ -1,0 +1,431 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Vending Machine API",
+    "version": "1.0.0",
+    "description": "PHP Vending Machine System with JWT Authentication",
+    "contact": {
+      "name": "Support",
+      "email": "support@vendingmachine.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+   {
+    "url": "http://localhost:8080",
+    "description": "Local Development"
+  },
+  {
+    "url": "https://clever-harmony-production-cce9.up.railway.app",
+    "description": "Production"
+  }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT token obtained from login/register endpoints"
+      }
+    },
+    "schemas": {
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "example": 1},
+          "name": {"type": "string", "example": "Soda Can"},
+          "price": {"type": "number", "format": "float", "example": 1.50},
+          "quantity_available": {"type": "integer", "example": 100}
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "example": 1},
+          "name": {"type": "string", "example": "John Doe"},
+          "email": {"type": "string", "format": "email", "example": "user@gmail.com"},
+          "role": {"type": "string", "enum": ["ADMIN", "USER"], "example": "USER"}
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "example": 1},
+          "user_id": {"type": "integer", "example": 1},
+          "product_id": {"type": "integer", "example": 1},
+          "quantity": {"type": "integer", "example": 2},
+          "total_price": {"type": "number", "format": "float", "example": 3.00},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints"
+    },
+    {
+      "name": "Products",
+      "description": "Product management endpoints"
+    },
+    {
+      "name": "Transactions",
+      "description": "Transaction endpoints"
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "User login",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": {"type": "string", "format": "email", "example": "user@gmail.com"},
+                  "password": {"type": "string", "format": "password", "example": "password123"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "token": {"type": "string", "example": "eyJ..."},
+                    "user": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
+            }
+          },
+          "400": {"description": "Invalid credentials"}
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "User registration",
+        "operationId": "register",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password", "password_confirm"],
+                "properties": {
+                  "name": {"type": "string", "example": "John Doe"},
+                  "email": {"type": "string", "format": "email", "example": "user1@gmail.com"},
+                  "password": {"type": "string", "format": "password", "example": "password123"},
+                  "password_confirm": {"type": "string", "format": "password", "example": "password123"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registration successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "token": {"type": "string", "example": "eyJ..."},
+                    "user": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
+            }
+          },
+          "400": {"description": "Validation error"}
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "tags": ["Products"],
+        "summary": "Get all products",
+        "operationId": "getProducts",
+        "parameters": [
+          {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}},
+          {"name": "per_page", "in": "query", "schema": {"type": "integer", "default": 10}},
+          {"name": "sort", "in": "query", "schema": {"type": "string", "default": "id"}},
+          {"name": "order", "in": "query", "schema": {"type": "string", "enum": ["ASC", "DESC"], "default": "ASC"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "List of products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean"},
+                    "data": {"type": "array", "items": {"$ref": "#/components/schemas/Product"}},
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {"type": "integer"},
+                        "per_page": {"type": "integer"},
+                        "total": {"type": "integer"},
+                        "total_pages": {"type": "integer"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Products"],
+        "summary": "Create product (Admin only)",
+        "operationId": "createProduct",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "price", "quantity_available"],
+                "properties": {
+                  "name": {"type": "string", "example": "Soda Can"},
+                  "price": {"type": "number", "format": "float", "example": 1.50},
+                  "quantity_available": {"type": "integer", "example": 100}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean"},
+                    "message": {"type": "string"},
+                    "data": {"$ref": "#/components/schemas/Product"}
+                  }
+                }
+              }
+            }
+          },
+          "403": {"description": "Admin access required"}
+        }
+      }
+    },
+    "/api/products/{productId}": {
+      "get": {
+        "tags": ["Products"],
+        "summary": "Get single product",
+        "operationId": "getProduct",
+        "parameters": [
+          {"name": "productId", "in": "path", "required": true, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Product details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean"},
+                    "data": {"$ref": "#/components/schemas/Product"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"description": "Product not found"}
+        }
+      },
+      "put": {
+        "tags": ["Products"],
+        "summary": "Update product (Admin only)",
+        "operationId": "updateProduct",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "productId", "in": "path", "required": true, "schema": {"type": "integer"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "price", "quantity_available"],
+                "properties": {
+                  "name": {"type": "string"},
+                  "price": {"type": "number", "format": "float"},
+                  "quantity_available": {"type": "integer"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Product updated"},
+          "403": {"description": "Admin access required"},
+          "404": {"description": "Product not found"}
+        }
+      },
+      "delete": {
+        "tags": ["Products"],
+        "summary": "Delete product (Admin only)",
+        "operationId": "deleteProduct",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "productId", "in": "path", "required": true, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {"description": "Product deleted"},
+          "403": {"description": "Admin access required"},
+          "404": {"description": "Product not found"}
+        }
+      }
+    },
+    "/api/products/{productId}/purchase": {
+      "post": {
+        "tags": ["Products"],
+        "summary": "Purchase product",
+        "operationId": "purchaseProduct",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "productId", "in": "path", "required": true, "schema": {"type": "integer"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["quantity"],
+                "properties": {
+                  "quantity": {"type": "integer", "example": 2}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Purchase successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean"},
+                    "message": {"type": "string"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "transaction_id": {"type": "integer"},
+                        "product_name": {"type": "string"},
+                        "quantity": {"type": "integer"},
+                        "total_price": {"type": "number", "format": "float"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {"description": "Invalid request"}
+        }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "tags": ["Transactions"],
+        "summary": "Get user transactions",
+        "operationId": "getTransactions",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}},
+          {"name": "per_page", "in": "query", "schema": {"type": "integer", "default": 10}}
+        ],
+        "responses": {
+          "200": {
+            "description": "User transactions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean"},
+                    "data": {"type": "array", "items": {"$ref": "#/components/schemas/Transaction"}},
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {"type": "integer"},
+                        "per_page": {"type": "integer"},
+                        "total": {"type": "integer"},
+                        "total_pages": {"type": "integer"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"description": "Unauthorized"}
+        }
+      }
+    },
+    "/api/transactions/{transactionId}": {
+      "get": {
+        "tags": ["Transactions"],
+        "summary": "Get single transaction",
+        "operationId": "getTransaction",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"name": "transactionId", "in": "path", "required": true, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Transaction details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean"},
+                    "data": {"$ref": "#/components/schemas/Transaction"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"description": "Transaction not found"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Composer
+vendor/
+composer.lock
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+.project
+.buildpath
+.settings/
+
+# OS Files
+Thumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# PHP
+*.php~
+php_errors.log
+
+# Testing
+coverage/
+.phpunit.result.cache
+phpunit.xml.dist
+
+# Log files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database
+*.sql
+!database/database.sql
+database/backups/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node modules (if used)
+node_modules/
+package-lock.json
+yarn.lock
+
+# Build artifacts
+dist/
+build/
+
+# Cache
+.cache/
+.varnish/
+
+# Runtime
+run/
+pid/
+
+# Sensitive files
+.htpasswd
+private_key.pem
+public_key.pem
+*.key
+*.pem
+
+# User-specific files
+.vagrant/
+.viminfo
+
+# Backup files
+*.bak
+*.backup
+*~
